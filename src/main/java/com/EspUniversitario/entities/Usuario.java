@@ -28,6 +28,7 @@ public class Usuario implements Serializable {
 	private String descEmail;
 	private String descFone;
 	private String descSenha;
+    private Integer tipoUsuario;
 	
 	@JsonIgnore
 	@OneToMany(mappedBy = "usuario")
@@ -62,10 +63,12 @@ public class Usuario implements Serializable {
 		this.nome = nome;
 	}
 
-    public String getDescEmail() {
+	@JsonProperty("desc_email")
+	public String getDescEmail() {
 		return descEmail;
 	}
 
+	@JsonProperty("desc_email")
 	public void setDescEmail(String descEmail) {
 		this.descEmail = descEmail;
 	}
@@ -78,13 +81,25 @@ public class Usuario implements Serializable {
 		this.descFone = descFone;
 	}
 
-    public String getDescSenha() {
+	@JsonProperty("desc_senha")
+	public String getDescSenha() {
 		return descSenha;
 	}
 
+	@JsonProperty("desc_senha")
 	public void setDescSenha(String descSenha) {
 		this.descSenha = descSenha;
 	}
+
+	@JsonProperty("tipo_usuario")
+    public Integer getTipoUsuario() {
+        return tipoUsuario;
+    }
+
+	@JsonProperty("tipo_usuario")
+    public void setTipoUsuario(Integer tipoUsuario) {
+        this.tipoUsuario = tipoUsuario;
+    }
 
 	public List<Pedido> getPedidos() {
 		return pedidos;

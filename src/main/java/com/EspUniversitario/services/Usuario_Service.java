@@ -10,6 +10,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.EspUniversitario.entities.Usuario;
+import com.EspUniversitario.entities.enums.TipoUsuario;
 import com.EspUniversitario.repositories.Usuario_Repository;
 import com.EspUniversitario.resources.exceptions.DatabaseException;
 import com.EspUniversitario.services.exceptions.ResourceNotFoundException;
@@ -63,6 +64,7 @@ public class Usuario_Service {
 		entity.setNome(obj.getNome());
 		entity.setDescEmail(obj.getDescEmail());
 		entity.setDesc_fone(obj.getDesc_fone());
+		entity.setTipoUsuario(obj.getTipoUsuario());
 	}
 
 	public Usuario authenticate(String email, String senha) {
@@ -76,7 +78,14 @@ public class Usuario_Service {
 	}
 	
 	public Usuario registerUser(Usuario usuario)  throws IllegalArgumentException {
-        // Validar dados do usuário
+
+		try {
+			TipoUsuario.valueOf(usuario.getTipoUsuario()); // ✅ Valida se é 1 ou 2
+		} catch (IllegalArgumentException e) {
+			throw new IllegalArgumentException("Tipo de usuário inválido. Use 1 para Churrasqueiro ou 2 para Garçom.");
+		}
+
+		// Validar dados do usuário
         if (usuario.getNome() == null || usuario.getNome().trim().isEmpty()) {
             throw new IllegalArgumentException("Nome do usuário não pode ser vazio.");
         }
@@ -91,11 +100,16 @@ public class Usuario_Service {
 			throw new IllegalArgumentException("Senha não pode ser vazia.");
 		}
 
+		if (usuario.getTipoUsuario() == null || (usuario.getTipoUsuario() != 1 && usuario.getTipoUsuario() != 2)) {
+			throw new IllegalArgumentException("Tipo de usuário inválido. Use 1 para Churrasqueiro ou 2 para Garçom.");
+		}
+
         // Tratar os dados
         usuario.setNome(usuario.getNome().trim());
         usuario.setDescEmail(usuario.getDescEmail().toLowerCase().trim());
         usuario.setDesc_fone(usuario.getDesc_fone().trim());
 		usuario.setDescSenha(passwordEncoder.encode(usuario.getDescSenha()));
+		usuario.setTipoUsuario(usuario.getTipoUsuario());
 
         // Salvar o usuário
         return repository.save(usuario);

@@ -1,7 +1,9 @@
 package com.EspUniversitario.resources;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -29,10 +31,35 @@ public class Usuario_Resources {
 	@Autowired
 	private Usuario_Service service;
 
-	@GetMapping
-	public ResponseEntity<List<Usuario>> findAll() {
-		List<Usuario> list = service.findAll();
-		return ResponseEntity.ok().body(list);
+
+	@PostMapping("/login")
+	public ResponseEntity<?> login(@RequestBody AuthDTO authDTO) {
+		try {
+			Usuario usuario = service.authenticate(authDTO.getDescEmail(), authDTO.getDescSenha());
+
+			// Retorno com informações de controle
+			Map<String, Object> response = new HashMap<>();
+			response.put("message", "Login realizado com sucesso");
+			response.put("usuario", usuario.getNome());
+			response.put("userId", usuario.getCod_usuario());
+
+			// Permissões baseadas no tipo (sem expor o tipo)
+			response.put("permissions", getPermissions(usuario.getTipoUsuario()));
+
+			return ResponseEntity.ok().body(response);
+		} catch (IllegalArgumentException e) {
+			return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
+		}
+	}
+
+	@PostMapping("/register")
+	public ResponseEntity<?> register(@RequestBody Usuario usuario) {
+		try {
+			Usuario novoUsuario = service.registerUser(usuario);
+			return ResponseEntity.ok().body("Usuário registrado com sucesso: " + novoUsuario.getNome());
+		} catch (IllegalArgumentException e) {
+			return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
+		}
 	}
 
 	@GetMapping(value = "/{id}")
@@ -61,24 +88,29 @@ public class Usuario_Resources {
 		return ResponseEntity.ok().body(obj);
 	}
 
-
-	@PostMapping("/login")
-	public ResponseEntity<?> login(@RequestBody AuthDTO authDTO) {
-		try {
-			Usuario usuario = service.authenticate(authDTO.getDescEmail(), authDTO.getDescSenha());
-			return ResponseEntity.ok().body("Login realizado com sucesso. Usuário: " + usuario.getNome());
-		} catch (IllegalArgumentException e) {
-			return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
-		}
+	@GetMapping
+	public ResponseEntity<List<Usuario>> findAll() {
+		List<Usuario> list = service.findAll();
+		return ResponseEntity.ok().body(list);
 	}
 
-	@PostMapping("/register")
-	public ResponseEntity<?> register(@RequestBody Usuario usuario) {
-		try {
-			Usuario novoUsuario = service.registerUser(usuario);
-			return ResponseEntity.ok().body("Usuário registrado com sucesso: " + novoUsuario.getNome());
-		} catch (IllegalArgumentException e) {
-			return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
+	private Map<String, Boolean> getPermissions(Integer tipoUsuario) {
+		Map<String, Boolean> permissions = new HashMap<>();
+
+		if (tipoUsuario == 1) { // Churrasqueiro
+			permissions.put("canManageProducts", true);
+			permissions.put("canUpdateOrderStatus", true);
+			permissions.put("canCreateOrders", false);
+		} else { // Garçom
+			permissions.put("canManageProducts", false);
+			permissions.put("canUpdateOrderStatus", false);
+			permissions.put("canCreateOrders", true);
 		}
+
+		permissions.put("canViewOrders", true); // Ambos podem ver
+
+		return permissions;
 	}
+
+
 }

@@ -10,29 +10,10 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins("http://localhost:3000")
+                .allowedOriginPatterns("*")  // Usar allowedOriginPatterns ao invés de allowedOrigins
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
-                .allowCredentials(true); // Importante para cookies de sessão
+                .allowCredentials(true)  // ✅ Agora pode ser true com allowedOriginPatterns
+                .maxAge(3600);
     }
 }
-
-// Para Produção
-/*
-@Configuration
-public class WebConfig implements WebMvcConfigurer {
-
-    @Value("${app.cors.allowed-origins:http://localhost:3000}")
-    private String allowedOrigins;
-
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-                .allowedOrigins(allowedOrigins.split(","))
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("*")
-                .allowCredentials(true) // se precisar de cookies/auth
-                .maxAge(3600); // cache do preflight
-    }
-}
- */
