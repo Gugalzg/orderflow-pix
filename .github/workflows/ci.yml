@@ -1,0 +1,81 @@
+name: CI - Build, Test, Quality & Containers
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Maven Build, Tests & Coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
+      - name: Build and verify all microservices
+        run: ./mvnw -B clean verify
+
+      - name: Upload JaCoCo Coverage Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: |
+            orders-service/target/site/jacoco/
+            pix-payment-service/target/jacoco-report/
+
+      - name: SonarCloud Analysis (when SONAR_TOKEN is configured)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "${SONAR_TOKEN:-}" ]; then
+            ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+              -Dsonar.host.url=https://sonarcloud.io
+          else
+            echo "SONAR_TOKEN secret not configured; skipping SonarCloud analysis."
+          fi
+
+  docker-build:
+    name: Verify Docker Images
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build orders-service image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: orders-service/Dockerfile
+          push: false
+          tags: orderflow/orders-service:ci
+
+      - name: Build pix-payment-service image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: pix-payment-service/Dockerfile
+          push: false
+          tags: orderflow/pix-payment-service:ci
